@@ -14,6 +14,7 @@ library Storage {
         string name; 
         uint8 age;
         Status status; 
+        bool exists;
     }
 
     struct Layout {

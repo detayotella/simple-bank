@@ -4,46 +4,44 @@ pragma solidity ^0.8.28;
 import "../library/Storage.sol";
 import "../library/Error.sol";
 import "../interface/ISimpleBank.sol";
-import "../events/Event.sol";
+import "../events/Events.sol";
 
 contract SimpleBank is ISimpleBank {
-    address payable public owner; 
+    using Storage for Storage.Layout;
 
-    constructor () {
-        owner = payable(msg.sender); 
-    }
+    // address payable public owner; 
 
-    using Storage for Storage.Layout; 
+    // constructor () {
+    //     owner = payable(msg.sender); 
+    // }
 
-    receive() external {};
-
-    modifier onlyOwner() {
-        require(owner == msg.sender, "Not authorized to perform this action");
-        _; 
-    }
+    receive() external payable {}
 
     function registerUser(string memory _name, uint8 _age, Storage.Status _status) external {
         Storage.Layout storage ds = Storage.layout(); 
 
-        if (ds.user[msg.sender].account != address(0)) {
+        if (ds.user[msg.sender].exists) {
             revert Error.UserAlreadyExist(); 
         }
 
         ds.user[msg.sender] = Storage.User({
             name: _name, 
             age: _age, 
-            status: _status 
+            status: _status,
+            exists: true
         }); 
 
         ds.users.push(msg.sender); 
+        emit Events.UserRegister(msg.sender, _name, _age, _status);
     }
 
     function deposit() external payable {
         Storage.Layout storage ds = Storage.layout(); 
 
-        if (msg.sender == address(0)) {
-            revert Error.AccountNotAvailable();
+        if (!ds.user[msg.sender].exists) {
+            revert Error.AccountDoesNotExist(); 
         }
+
 
         if (msg.value == 0) {
             revert Error.AmountMustBeGreaterThanZero();
@@ -51,14 +49,14 @@ contract SimpleBank is ISimpleBank {
 
         ds.balances[msg.sender] += msg.value; 
 
-        emit Deposit(msg.sender, msg.value);
+        emit Events.Deposit(msg.sender, msg.value);
     }
 
     function withdraw(uint256 _amount) external {
         Storage.Layout storage ds = Storage.layout();
 
-        if (ds.user[msg.sender].account == address(0)) {
-            revert Error.UnAuthorizedToPerformTransaction(); 
+        if (!ds.user[msg.sender].exists) {
+            revert Error.AccountDoesNotExist(); 
         }
     
         if (_amount > ds.balances[msg.sender]) {
@@ -72,7 +70,7 @@ contract SimpleBank is ISimpleBank {
             revert Error.TransferFailed();
         } 
 
-        emit Withdraw(msg.sender, _amount);
+        emit Events.Withdraw(msg.sender, _amount);
     }
 
     function getBalance(address payable _account) external view returns (uint256) {

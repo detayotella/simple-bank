@@ -5,7 +5,7 @@ library Error {
     error InsufficientBalance();
     error AccountNotAvailable();
     error UserAlreadyExist();
-    error UnAuthorizedToPerformTransaction();
+    error AccountDoesNotExist();
     error TransferFailed();
     error AmountMustBeGreaterThanZero();
 }
